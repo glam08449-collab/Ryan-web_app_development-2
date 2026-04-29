@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}{{ '編輯食譜' if recipe else '新增食譜' }} - 食譜收藏夾{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h3 class="fw-bold mb-0">{{ '編輯食譜' if recipe else '新增食譜' }}</h3>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    <!-- 基本資訊 -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">食譜名稱 *</label>
+                            <input type="text" name="title" class="form-control" value="{{ recipe.title if recipe else '' }}" required placeholder="例如：台式紅燒肉">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">圖片網址</label>
+                            <input type="url" name="image_url" class="form-control" value="{{ recipe.image_url if recipe else '' }}" placeholder="https://...">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold">簡短描述</label>
+                            <textarea name="description" class="form-control" rows="2">{{ recipe.description if recipe else '' }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- 材料 -->
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label fw-bold mb-0">🛒 材料清單</label>
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="add-ingredient">+ 新增材料</button>
+                            </div>
+                            <div id="ingredient-container">
+                                {% if recipe and recipe.ingredients %}
+                                    {% for ing in recipe.ingredients %}
+                                    <div class="input-group mb-2 ingredient-row">
+                                        <input type="text" name="ing_name[]" class="form-control" placeholder="材料" value="{{ ing.name }}">
+                                        <input type="text" name="ing_amount[]" class="form-control" placeholder="份量" value="{{ ing.amount }}">
+                                        <button type="button" class="btn btn-outline-danger remove-row">×</button>
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="input-group mb-2 ingredient-row">
+                                        <input type="text" name="ing_name[]" class="form-control" placeholder="材料">
+                                        <input type="text" name="ing_amount[]" class="form-control" placeholder="份量">
+                                        <button type="button" class="btn btn-outline-danger remove-row">×</button>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- 步驟 -->
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label fw-bold mb-0">🍳 烹飪步驟</label>
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="add-step">+ 新增步驟</button>
+                            </div>
+                            <div id="step-container">
+                                {% if recipe and recipe.steps %}
+                                    {% for step in recipe.steps %}
+                                    <div class="input-group mb-2 step-row">
+                                        <span class="input-group-text step-number">{{ loop.index }}</span>
+                                        <textarea name="step_instruction[]" class="form-control" rows="1">{{ step.instruction }}</textarea>
+                                        <button type="button" class="btn btn-outline-danger remove-row">×</button>
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="input-group mb-2 step-row">
+                                        <span class="input-group-text step-number">1</span>
+                                        <textarea name="step_instruction[]" class="form-control" rows="1"></textarea>
+                                        <button type="button" class="btn btn-outline-danger remove-row">×</button>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-5">儲存食譜</button>
+                        <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary px-4">取消</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 新增材料
+    document.getElementById('add-ingredient').addEventListener('click', function() {
+        const container = document.getElementById('ingredient-container');
+        const div = document.createElement('div');
+        div.className = 'input-group mb-2 ingredient-row';
+        div.innerHTML = `
+            <input type="text" name="ing_name[]" class="form-control" placeholder="材料">
+            <input type="text" name="ing_amount[]" class="form-control" placeholder="份量">
+            <button type="button" class="btn btn-outline-danger remove-row">×</button>
+        `;
+        container.appendChild(div);
+    });
+
+    // 新增步驟
+    document.getElementById('add-step').addEventListener('click', function() {
+        const container = document.getElementById('step-container');
+        const rowCount = container.getElementsByClassName('step-row').length + 1;
+        const div = document.createElement('div');
+        div.className = 'input-group mb-2 step-row';
+        div.innerHTML = `
+            <span class="input-group-text step-number">${rowCount}</span>
+            <textarea name="step_instruction[]" class="form-control" rows="1"></textarea>
+            <button type="button" class="btn btn-outline-danger remove-row">×</button>
+        `;
+        container.appendChild(div);
+    });
+
+    // 移除列並更新步驟編號
+    document.addEventListener('click', function(e) {
+        if (e.target.classList.contains('remove-row')) {
+            const row = e.target.closest('.input-group');
+            const container = row.parentElement;
+            row.remove();
+            
+            // 更新步驟編號
+            if (container.id === 'step-container') {
+                const numbers = container.getElementsByClassName('step-number');
+                for (let i = 0; i < numbers.length; i++) {
+                    numbers[i].innerText = i + 1;
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}
